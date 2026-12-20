@@ -20,7 +20,7 @@ ktor = "3.6.3"
 coil = "3.7.0"
 haze = "2.3.0"
 media3 = "1.11.1"
-kover = "0.9.9"
+kover = "0.9.11"
 
 [libraries]
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activity" }
