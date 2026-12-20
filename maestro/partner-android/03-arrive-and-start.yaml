@@ -1,0 +1,62 @@
+# Partner app: arrive, take a before photo, then start with the customer's code (a wrong code is refused first).
+appId: com.maidondemand.partner
+# Needs -e START_CODE=<the customer's 4-digit code> (run-walkthrough.sh reads it off the customer's screen).
+---
+# Skipped when resuming a run that had already arrived.
+- runFlow:
+    when:
+      visible: "I've arrived"
+    commands:
+      - tapOn: "I've arrived"
+- extendedWaitUntil:
+    visible: "Before photos"
+    timeout: 15000
+- takeScreenshot: 07-before-photos-needed
+- tapOn: "Take photo"
+- runFlow:
+    when:
+      visible: "While using the app"
+    commands:
+      - tapOn: "While using the app"
+- extendedWaitUntil:
+    visible:
+      id: "com.android.camera2:id/shutter_button"
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: 08-camera
+- tapOn:
+    id: "com.android.camera2:id/shutter_button"
+- extendedWaitUntil:
+    visible:
+      id: "com.android.camera2:id/done_button"
+    timeout: 10000
+- tapOn:
+    id: "com.android.camera2:id/done_button"
+- extendedWaitUntil:
+    visible: "Before photo 1"
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 09-before-photo-taken
+- tapOn: "Enter start code"
+- inputText: "1111"
+- runFlow:
+    when:
+      visible: "Start visit"
+    commands:
+      - tapOn: "Start visit"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 10-wrong-code-refused
+- eraseText: 4
+- inputText: ${START_CODE}
+- runFlow:
+    when:
+      visible: "Start visit"
+    commands:
+      - tapOn: "Start visit"
+- extendedWaitUntil:
+    visible: "After photos"
+    timeout: 15000
+- takeScreenshot: 11-visit-started

@@ -1,0 +1,16 @@
+# Partner app: earnings, availability and account after the visit.
+appId: com.maidondemand.partner
+---
+- tapOn: "Back"
+- tapOn: "Earnings"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 15-earnings
+- tapOn: "Availability"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 16-availability
+- tapOn: "Account"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 17-account

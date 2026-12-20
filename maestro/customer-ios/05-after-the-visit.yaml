@@ -1,0 +1,45 @@
+# Customer app: the finished visit, its before and after photos (with the server's watermark), and rating.
+appId: com.maidondemand.app.MaidOnDemand
+# Needs -e RESUMED=0 or 1 (run-walkthrough.sh passes it).
+---
+# In a full run the booking is still open from the last stage and turns "Completed" by itself when the professional
+# finishes; a resumed run (RESUMED=1, from FROM=c05) starts wherever the app was left.
+- runFlow:
+    when:
+      true: ${RESUMED != '1'}
+    commands:
+      - extendedWaitUntil:
+          visible: "Completed"
+          timeout: 60000
+      - waitForAnimationToEnd
+      - takeScreenshot: 17-visit-complete
+- runFlow:
+    when:
+      visible: "Back"
+    commands:
+      - tapOn: "Back"
+- tapOn: "My Bookings"
+- tapOn: "Previous.*"
+- waitForAnimationToEnd
+- takeScreenshot: 18-my-bookings
+- tapOn: "Sweeping & Mopping \\+ 1 more"
+- scrollUntilVisible:
+    element: "After photo 1 of 1"
+    timeout: 10000
+- takeScreenshot: 19-visit-photos
+# A tap while the page is still settling after the scroll only stops it, so let it settle, and try again.
+- retry:
+    maxRetries: 3
+    commands:
+      - waitForAnimationToEnd
+      - tapOn: "Before photo 1 of 1"
+      - extendedWaitUntil:
+          visible: "Taken at.*"
+          timeout: 8000
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: 20-photo-with-watermark
+- tapOn: "Close sheet"
+- tapOn: "Rate"
+- waitForAnimationToEnd
+- takeScreenshot: 21-rate-the-visit

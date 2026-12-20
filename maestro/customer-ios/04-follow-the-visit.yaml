@@ -1,0 +1,22 @@
+# Customer app: the booking while the professional is on the way (live updates, map). It opens from My Bookings;
+# the "You're booked" page doesn't follow the visit.
+appId: com.maidondemand.app.MaidOnDemand
+---
+- scrollUntilVisible:
+    element: "View my bookings"
+    timeout: 8000
+- tapOn: "View my bookings"
+- tapOn: "Upcoming.*"
+- tapOn: "Sweeping & Mopping \\+ 1 more"
+- extendedWaitUntil:
+    visible: ".* is on the way"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: 15-professional-on-the-way
+- scroll
+- waitForAnimationToEnd
+- takeScreenshot: 16-on-the-way-details
+# Back to the top for the next stage.
+- swipe:
+    direction: DOWN

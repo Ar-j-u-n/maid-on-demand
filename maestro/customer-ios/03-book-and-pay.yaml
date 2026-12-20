@@ -1,0 +1,50 @@
+# Customer app: two services for tomorrow 9 am, paid with the demo UPI ID (simulated; nothing is charged).
+appId: com.maidondemand.app.MaidOnDemand
+---
+- tapOn: "Add Sweeping & Mopping"
+- extendedWaitUntil:
+    visible: "Go to cart"
+    timeout: 10000
+- takeScreenshot: 08-service-added
+# The second service from the cart's "Frequently added together" row (on Home the cart bar covers its button).
+- tapOn: "Go to cart"
+- extendedWaitUntil:
+    visible:
+      id: "cart.pay"
+    timeout: 10000
+- tapOn: "Add Utensils"
+- extendedWaitUntil:
+    visible: "2 services"
+    timeout: 10000
+- takeScreenshot: 09-cart
+- tapOn: "Schedule for later"
+- extendedWaitUntil:
+    visible: "Confirm time"
+    timeout: 10000
+- tapOn: "9:00 am"
+- takeScreenshot: 10-pick-a-slot
+- tapOn: "Confirm time"
+- extendedWaitUntil:
+    visible:
+      id: "cart.pay"
+    timeout: 10000
+- takeScreenshot: 11-cart-scheduled
+# The cart is priced again after the time changes; a tap during that is ignored, so try again.
+- retry:
+    maxRetries: 3
+    commands:
+      - waitForAnimationToEnd
+      - tapOn:
+          id: "cart.pay"
+      - extendedWaitUntil:
+          visible: "Use demo ID"
+          timeout: 10000
+- takeScreenshot: 12-pay-by-upi
+- tapOn: "Use demo ID"
+- tapOn: "Verify and pay.*"
+- takeScreenshot: 13-upi-request-sent
+- extendedWaitUntil:
+    visible: "You're booked"
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: 14-booked-with-start-code

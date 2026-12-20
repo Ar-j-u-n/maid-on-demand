@@ -1,0 +1,36 @@
+# Customer app: add the home address from the phone's location, confirmed on the map.
+appId: com.maidondemand.app.MaidOnDemand
+---
+- tapOn: "Set your location"
+- extendedWaitUntil:
+    visible: "Use current location"
+    timeout: 10000
+- takeScreenshot: 04-where-do-you-need-help
+- tapOn: "Use current location"
+- runFlow:
+    when:
+      visible: "Allow While Using App"
+    commands:
+      - tapOn: "Allow While Using App"
+- extendedWaitUntil:
+    visible: "Confirm location"
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 05-confirm-on-map
+- tapOn: "Confirm location"
+- extendedWaitUntil:
+    visible: "Add address details"
+    timeout: 10000
+- tapOn: "Flat or house number"
+- inputText: "Flat 4B"
+- tapOn: "Add address details"
+- takeScreenshot: 06-address-details
+- scrollUntilVisible:
+    element: "Save address"
+    timeout: 5000
+- tapOn: "Save address"
+- extendedWaitUntil:
+    visible: "Popular"
+    timeout: 10000
+- takeScreenshot: 07-home-with-address

@@ -1,0 +1,24 @@
+# Partner app: open the request, accept it, and set off (the customer follows on a map from here).
+# Needs -e CUSTOMER_FIRST_NAME=<the customer's first name, as the request shows it> (run-walkthrough.sh names them).
+appId: com.maidondemand.partner
+---
+- tapOn: ".*for ${CUSTOMER_FIRST_NAME}"
+- extendedWaitUntil:
+    visible: "Accept"
+    timeout: 10000
+- takeScreenshot: 04-request-details
+- tapOn: "Accept"
+- extendedWaitUntil:
+    visible: "I'm on my way"
+    timeout: 10000
+- takeScreenshot: 05-accepted
+- tapOn: "I'm on my way"
+- runFlow:
+    when:
+      visible: "While using the app"
+    commands:
+      - tapOn: "While using the app"
+- extendedWaitUntil:
+    visible: "I've arrived"
+    timeout: 15000
+- takeScreenshot: 06-on-the-way

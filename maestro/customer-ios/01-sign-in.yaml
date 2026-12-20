@@ -1,0 +1,31 @@
+# Customer app: sign in with a demo number. The code is sent by itself on the 10th digit; the demo code is 123456.
+appId: com.maidondemand.app.MaidOnDemand
+# Needs -e CUSTOMER_MOBILE=<10 digits> (run-walkthrough.sh passes a new number each run).
+---
+# A clean start: no saved address, cart or session.
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible: "Send code"
+    timeout: 30000
+- takeScreenshot: 01-sign-in
+- tapOn: "Mobile number"
+- inputText: ${CUSTOMER_MOBILE}
+- extendedWaitUntil:
+    visible: "Continue"
+    timeout: 15000
+- takeScreenshot: 02-code-sent
+- inputText: "123456"
+- runFlow:
+    when:
+      visible: "Continue"
+    commands:
+      # The code goes by itself on the 6th digit, so the button may be gone by the time it is tapped.
+      - tapOn:
+          text: "Continue"
+          optional: true
+- extendedWaitUntil:
+    visible: "Popular"
+    timeout: 20000
+- takeScreenshot: 03-home

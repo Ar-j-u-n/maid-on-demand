@@ -1,0 +1,40 @@
+# Partner app: sign in as the professional the booking went to (code 123456). Google's number picker is dismissed.
+appId: com.maidondemand.partner
+# Needs -e PARTNER_MOBILE=<the professional's number> (run-walkthrough.sh finds it).
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Send code"
+    timeout: 30000
+- takeScreenshot: 01-sign-in
+- tapOn: "Your mobile number"
+- runFlow:
+    when:
+      visible: "Choose a phone number"
+    commands:
+      - tapOn: "Cancel"
+      - tapOn: "Your mobile number"
+- inputText: ${PARTNER_MOBILE}
+- extendedWaitUntil:
+    visible: "Sign-in code"
+    timeout: 15000
+- takeScreenshot: 02-code-sent
+- inputText: "123456"
+- runFlow:
+    when:
+      visible: "Continue"
+    commands:
+      # The code goes by itself on the 6th digit, so the button may be gone by the time it is tapped.
+      - tapOn:
+          text: "Continue"
+          optional: true
+- runFlow:
+    when:
+      visible: "Allow"
+    commands:
+      - tapOn: "Allow"
+- extendedWaitUntil:
+    visible: "New request"
+    timeout: 20000
+- takeScreenshot: 03-new-request
