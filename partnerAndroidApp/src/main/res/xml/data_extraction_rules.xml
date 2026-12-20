@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 12 and later: nothing of this app's leaves the phone, in a cloud backup or in a transfer to a new phone.
+  android:allowBackup="false" stops cloud backups only; transfers need these rules. Above all, the sealed sign-in
+  token (shared_prefs/maid_on_demand_secrets.xml, AndroidSecretStore) must stay; it couldn't be opened elsewhere
+  anyway, as its key never leaves this phone's Keystore.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </device-transfer>
+</data-extraction-rules>

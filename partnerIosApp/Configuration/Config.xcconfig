@@ -1,0 +1,11 @@
+TEAM_ID=
+BUNDLE_ID=com.maidondemand.partner.MoDPartner
+APP_NAME=MoD Partner
+
+// Plain HTTP to the Mac for Debug builds only: Info.plist goes through the C preprocessor, and only Debug defines
+// LOCAL_SERVER, which adds NSAllowsLocalNetworking. Release builds allow HTTPS only.
+INFOPLIST_PREPROCESS = YES
+// Apostrophes in the plist's sentences (don't, you're) are not C character constants.
+INFOPLIST_OTHER_PREPROCESSOR_FLAGS = -Wno-invalid-pp-token
+INFOPLIST_PREPROCESSOR_DEFINITIONS = LOCAL_SERVER=1
+INFOPLIST_PREPROCESSOR_DEFINITIONS[config=Release] =
