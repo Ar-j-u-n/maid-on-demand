@@ -22,3 +22,12 @@ node_modules/
 *.apk
 *.aab
 *.keystore
+
+# Local logs, credentials and push keys (never committed)
+.logs/
+*.jks
+*.p12
+.env
+.env.*
+google-services.json
+GoogleService-Info.plist
