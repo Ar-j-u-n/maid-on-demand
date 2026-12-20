@@ -1,3 +1,18 @@
 TEAM_ID=
 BUNDLE_ID=com.maidondemand.app.MaidOnDemand
 APP_NAME=Maid on Demand
+
+// The maid-booking server the app talks to, written into Info.plist (ServerURL). Debug builds use the Mac (the
+// simulator shares its network). Release builds have no default: set an HTTPS address for them, for example
+//   SERVER_URL[config=Release] = https:/$()/api.example.com
+// ($() keeps "//" from starting a comment). A release build without one stops at launch and says so.
+SERVER_URL = http:/$()/localhost:8080
+SERVER_URL[config=Release] =
+
+// Plain HTTP to the Mac for Debug builds only: Info.plist goes through the C preprocessor, and only Debug defines
+// LOCAL_SERVER, which adds NSAllowsLocalNetworking. Release builds allow HTTPS only.
+INFOPLIST_PREPROCESS = YES
+// Apostrophes in the plist's sentences (don't, you're) are not C character constants.
+INFOPLIST_OTHER_PREPROCESSOR_FLAGS = -Wno-invalid-pp-token
+INFOPLIST_PREPROCESSOR_DEFINITIONS = LOCAL_SERVER=1
+INFOPLIST_PREPROCESSOR_DEFINITIONS[config=Release] =

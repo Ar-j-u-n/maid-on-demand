@@ -12,6 +12,14 @@ dependencies {
     implementation(libs.compose.ui)
 }
 
+// The server this build talks to. Debug builds leave it empty: the app then uses the developer's computer (the
+// emulator's 10.0.2.2, or localhost on a phone after `adb reverse tcp:8080 tcp:8080`). Release builds have no default:
+// give an HTTPS address with -Pmaidondemand.serverUrl=https://api.example.com or MAIDONDEMAND_SERVER_URL, or the
+// build stops (checkReleaseServerUrl).
+val releaseServerUrl: Provider<String> = providers.gradleProperty("maidondemand.serverUrl")
+    .orElse(providers.environmentVariable("MAIDONDEMAND_SERVER_URL"))
+    .orElse("")
+
 android {
     namespace = "com.maidondemand.android"
     compileSdk {
@@ -30,8 +38,18 @@ android {
     packaging {
         resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" }
     }
+    buildFeatures { buildConfig = true }
     buildTypes {
-        getByName("release") { isMinifyEnabled = false }
+        getByName("debug") { buildConfigField("String", "SERVER_URL", "\"\"") }
+        getByName("release") {
+            // R8: shrinks, optimises and obfuscates the code, then drops resources nothing uses. The libraries bring
+            // their own keep rules (kotlinx.serialization, Ktor, coroutines, Compose, Coil, Media3); ours are in
+            // proguard-rules.pro.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            buildConfigField("String", "SERVER_URL", "\"${releaseServerUrl.get().trim()}\"")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
@@ -41,4 +59,34 @@ android {
 
 kotlin {
     compilerOptions { jvmTarget = JvmTarget.JVM_11 }
+}
+
+// One command to build, install and open the app on the connected device or running emulator:
+//   ./gradlew runAndroid
+val adbExecutable = androidComponents.sdkComponents.adb
+tasks.register<Exec>("runAndroid") {
+    group = "application"
+    description = "Builds and installs the debug app on the connected device/emulator, then launches it."
+    dependsOn("installDebug")
+    executable(adbExecutable.get().asFile.absolutePath)
+    args("shell", "am", "start", "-W", "-n", "com.maidondemand.app/com.maidondemand.android.MainActivity")
+}
+
+// A release build without a real server address would ship pointing nowhere: refuse to build it.
+val checkReleaseServerUrl by tasks.registering {
+    group = "verification"
+    description = "Fails unless the release server address (maidondemand.serverUrl) is an HTTPS URL."
+    val url = releaseServerUrl
+    doLast {
+        val value = url.get().trim()
+        if (!Regex("https://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9._~/-]*)?").matches(value)) {
+            throw GradleException(
+                "The customer app's release build needs its server address: add -Pmaidondemand.serverUrl=https://… " +
+                    "(or set MAIDONDEMAND_SERVER_URL). Got: '" + value + "'",
+            )
+        }
+    }
+}
+tasks.matching { it.name == "preReleaseBuild" || it.name == "generateReleaseBuildConfig" }.configureEach {
+    dependsOn(checkReleaseServerUrl)
 }

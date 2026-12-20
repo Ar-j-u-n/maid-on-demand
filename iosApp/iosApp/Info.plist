@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>CADisableMinimumFrameDurationOnPhone</key>
+	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleExecutable</key>
@@ -20,8 +22,24 @@
 	<string>1</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
-	<key>CADisableMinimumFrameDurationOnPhone</key>
-	<true/>
+	<key>ServerURL</key>
+	<string>$(SERVER_URL)</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Finds your address when you tap "Use current location", so you don't have to type it.</string>
+	<!--
+	  Plain HTTP to maid-booking on the developer Mac, in Debug builds only. This file goes through the C
+	  preprocessor (INFOPLIST_PREPROCESS in Configuration/Config.xcconfig), which defines LOCAL_SERVER for Debug alone,
+	  so a Release build has no App Transport Security exception: HTTPS only.
+	-->
+#if LOCAL_SERVER
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Connects to a maid-booking server on your network when you choose it in the developer menu.</string>
+#endif
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
