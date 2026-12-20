@@ -1,0 +1,158 @@
+# CI runs on: every pull request that isn't a draft (it starts when one is
+# marked ready for review, then on each push), every push to main, and when
+# run by hand (Actions → CI → Run workflow). A change to Markdown files or
+# docs/ only runs nothing.
+#   Test and build   On Linux. ./gradlew unitTests (every app test on the
+#                    JVM, journey UI tests included) with coverage, then the
+#                    customer and partner Android debug apps and the admin
+#                    portal. The job summary lists the test counts and the
+#                    coverage. Run by hand, it also keeps both debug APKs for
+#                    3 days (the run's Artifacts), to install on a phone.
+#   iOS tests        Only when run by hand with "iOS tests" ticked: the core,
+#                    customer-app and partner-app tests on an iPhone simulator.
+#                    It needs a macOS machine, where each minute counts as
+#                    10, so it never runs by itself. The iOS apps are built
+#                    on a Mac (./gradlew runIos).
+# Not run here: the server's own CI (its repository), the contract test
+# against the server (scripts/contract-test.sh, which needs both
+# repositories) and the Maestro walkthrough (needs a simulator and an
+# emulator). No deployment: nothing is sent to Google Play or the App Store.
+# Every run costs Actions minutes: GitHub Free includes 2,000 Linux minutes a
+# month for private repositories, and public ones are free.
+# Only GitHub's own actions run here.
+name: CI
+
+on:
+  pull_request:
+    # The default three, plus ready_for_review: a draft runs nothing (the
+    # jobs' draft check), and marking it ready starts the checks.
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore: ['**.md', 'docs/**']
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+    inputs:
+      ios:
+        description: iOS tests too, on a macOS machine (each minute counts as 10)
+        type: boolean
+        default: false
+
+# A newer run on the same branch cancels the older one: only the latest
+# commit's result matters, and the older run's minutes are saved.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Test and build
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    # Stops a stuck job early instead of billing minutes.
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      # What the build downloads besides Gradle's own caches: Kotlin/Native,
+      # and Node.js, Yarn and Binaryen for the admin portal (Kotlin/Wasm).
+      - name: Toolchain downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.konan
+            ~/.gradle/nodejs
+            ~/.gradle/yarn
+            ~/.gradle/binaryen
+          key: toolchains-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+
+      # GitHub's Linux machines for private repositories have about 7 GB of
+      # memory. The Kotlin compiler runs inside Gradle's own process (4 GB,
+      # gradle.properties) instead of a second one with 3 GB of its own.
+      - name: Gradle settings for this machine
+        run: |
+          mkdir -p ~/.gradle
+          echo "kotlin.compiler.execution.strategy=in-process" >> ~/.gradle/gradle.properties
+
+      - name: Unit tests with coverage
+        run: ./gradlew --stacktrace unitTests koverLog | tee build-ci-tests.log
+
+      - name: Test summary
+        if: success() || failure()
+        run: |
+          {
+            echo "### Tests"
+            python3 scripts/ci-test-summary.py '*/build/test-results/jvmTest/*.xml'
+            echo
+            echo "Skipped tests are the ones that need a running server (MAID_BOOKING_URL, MAID_CONTRACT_SERVER)."
+            if grep -qi "coverage" build-ci-tests.log; then
+              echo
+              echo "### Coverage"
+              echo '```'
+              grep -i "coverage" build-ci-tests.log
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Android apps and admin portal
+        run: ./gradlew --stacktrace :androidApp:assembleDebug :partnerAndroidApp:assembleDebug :admin:wasmJsBrowserDistribution
+
+      - name: Keep the debug APKs (run by hand only)
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-debug-apks
+          path: |
+            androidApp/build/outputs/apk/debug/androidApp-debug.apk
+            partnerAndroidApp/build/outputs/apk/debug/partnerAndroidApp-debug.apk
+          retention-days: 3
+          if-no-files-found: error
+
+      - name: Keep the test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: '*/build/reports/tests/'
+          retention-days: 7
+          if-no-files-found: ignore
+
+  ios:
+    name: iOS tests
+    if: github.event_name == 'workflow_dispatch' && inputs.ios
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Kotlin/Native download
+        uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+
+      - name: Tests on an iPhone simulator
+        run: ./gradlew --stacktrace :core:iosSimulatorArm64Test :shared:iosSimulatorArm64Test :partner:iosSimulatorArm64Test
+
+      - name: Test summary
+        if: success() || failure()
+        run: |
+          {
+            echo "### iOS tests"
+            python3 scripts/ci-test-summary.py '*/build/test-results/iosSimulatorArm64Test/*.xml'
+          } >> "$GITHUB_STEP_SUMMARY"

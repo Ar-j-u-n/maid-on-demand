@@ -155,6 +155,13 @@ More, with what each costs: [DESIGN.md](DESIGN.md), Part A, *Trade-offs*.
 
 Counted on 20 December 2026. What each suite covers: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#tests).
 
+**CI** ([.github/workflows/ci.yml](.github/workflows/ci.yml), GitHub Actions, Linux) runs on every pull request and
+every push to main: `./gradlew unitTests` with coverage, then both Android debug apps and the admin portal. The run's
+summary page lists the test counts and the coverage. Run by hand (**Actions → CI → Run workflow**), it also keeps both
+debug APKs for 3 days, and can run the iOS tests on a macOS machine. The server has its own CI, with PostgreSQL. The
+contract test and the walkthrough run on a laptop only. Dependabot opens pull requests for Gradle and GitHub Actions
+updates ([.github/dependabot.yml](.github/dependabot.yml)).
+
 ## Known limits
 
 - Payments, SMS codes and pushes are simulated.

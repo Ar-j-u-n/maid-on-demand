@@ -7,6 +7,8 @@ this way, docs/PRD.md for product scope and docs/DESIGN_SYSTEM.md for the UI rul
 ## Commands
 
 - `./gradlew unitTests`: all JVM unit tests (core + builtin + shared + partner + admin). Run before saying anything works.
+- CI (`.github/workflows/ci.yml`) runs `unitTests koverLog`, then `:androidApp:assembleDebug
+  :partnerAndroidApp:assembleDebug :admin:wasmJsBrowserDistribution`. A new test module or app goes into it too.
 - `./gradlew koverHtmlReport`: the same with coverage, report at `build/reports/kover/html/index.html`.
 - App icons: edit `scripts/app_icons.py`, then `python3 scripts/app_icons.py --write`; never edit the generated files.
 - `./gradlew :core:iosSimulatorArm64Test :shared:iosSimulatorArm64Test :partner:iosSimulatorArm64Test`: the

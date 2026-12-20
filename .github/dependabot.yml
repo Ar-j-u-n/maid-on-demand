@@ -1,0 +1,24 @@
+# Package updates as pull requests: the Gradle dependencies (the version
+# catalogue, gradle/libs.versions.toml) weekly, GitHub's actions monthly.
+# Minor and patch updates come grouped, one pull request per ecosystem; a
+# major version comes on its own, to be read and tried on a phone before
+# merging. Each pull request runs CI, so each costs Actions minutes.
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    groups:
+      gradle-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
