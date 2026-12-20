@@ -81,10 +81,12 @@ action is kept at its real speed, and a band above the phone names each step.
 **Customer app (iPhone simulator), 1 min 12 s**
 
 <!-- customer-walkthrough.mp4 -->
+https://github.com/user-attachments/assets/7aad9086-c3a4-4566-8f23-d2baa4b6d2a3
 
 **Partner app (Android emulator), 54 s**
 
 <!-- partner-walkthrough.mp4 -->
+https://github.com/user-attachments/assets/3d96ce7a-5946-4ae1-a072-583ea5a9a910
 
 ## Architecture
 

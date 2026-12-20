@@ -80,6 +80,7 @@ rating. Trimmed from the ten stage recordings of `maestro/run-walkthrough.sh`: w
 action is kept at its real speed, and a band above the phone names each step.
 
 <!-- customer-walkthrough.mp4 -->
+https://github.com/user-attachments/assets/7aad9086-c3a4-4566-8f23-d2baa4b6d2a3
 
 ## Architecture
 

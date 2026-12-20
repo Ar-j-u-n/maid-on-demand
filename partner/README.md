@@ -76,6 +76,7 @@ after photo, finish, then earnings, availability and the account. Trimmed from t
 action is kept at its real speed, and a band above the phone names each step.
 
 <!-- partner-walkthrough.mp4 -->
+https://github.com/user-attachments/assets/3d96ce7a-5946-4ae1-a072-583ea5a9a910
 
 ## Architecture
 
