@@ -22,6 +22,9 @@ git clone https://github.com/Ar-j-u-n/maid-booking.git
 The customer app builds and runs without the server (it has a backend built in); the partner app and the admin
 portal need it.
 
+**Reviewing?** [Run it in 5 minutes](#run-it-in-5-minutes) has an Android app to install without building anything,
+and the steps to run all four projects together. The [videos](#video) show one booking from both sides.
+
 ## The brief, and where each part is
 
 | The brief asks for | Where it is |
@@ -46,7 +49,14 @@ integrity checks, and secure token storage.
 
 ## Run it in 5 minutes
 
-You need JDK 17 and the Android SDK (or Xcode 26+ on a Mac). Nothing else: no keys, accounts or server.
+**Without building anything, on an Android phone (8.0 or newer).** Download `MaidOnDemand-customer-1.0.apk` from the
+[latest release](https://github.com/Ar-j-u-n/maid-on-demand/releases/latest) and open it on the phone (allow
+installs from your browser or Files when Android asks). Sign in with any Indian mobile number and the code
+**123456**, add an address, add a service, pick a time and pay with the demo UPI ID (**Use demo ID**) or the test
+card 4242 4242 4242 4242. The backend is built into the app, so no server is needed, and no money moves.
+
+**From source.** You need JDK 17 and the Android SDK (or Xcode 26+ on a Mac). Nothing else: no keys, accounts or
+server.
 
 ```bash
 ./gradlew runAndroid      # the customer app on a running emulator or phone (built-in backend)
@@ -54,9 +64,43 @@ You need JDK 17 and the Android SDK (or Xcode 26+ on a Mac). Nothing else: no ke
 ./gradlew unitTests       # every app test on the JVM
 ```
 
-Sign in with any Indian mobile number and the code **123456**. To see all four projects together, start the server
-(`cd ../maid-booking && ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev`), then `./gradlew runPartnerAndroid`
-and `./gradlew runAdmin`; switch the customer app to **Developer menu → Backend → Server**.
+Sign in with any Indian mobile number and the code **123456**.
+
+### The whole system
+
+One booking from the customer app to the professional's app, with the operations team watching in the admin
+portal, on one laptop. You need JDK 17, Android Studio with an emulator running (Android 8.0 or newer), and Chrome,
+Edge, Firefox or Safari 18+. About 15 minutes; `maestro/run-walkthrough.sh` does the same by itself
+([App flow](#app-flow)).
+
+1. Clone both repositories into one folder ([above](#maid-on-demand)) and open a terminal in `maid-on-demand`.
+2. Start the server with the admin portal, and leave it running:
+
+   ```bash
+   scripts/run-admin.sh --booking-changes.on-the-way-from-minutes=10080
+   ```
+
+   The first start builds the portal and the server (a few minutes). The flag lets a professional set off for any
+   visit in the coming week instead of only in the 3 hours before it, so a visit booked for tomorrow can be
+   followed through today. Open http://localhost:8080/admin/ and sign in as `9000000099` with **123456**.
+3. In the emulator, set its location to Bengaluru: **⋯ (Extended controls) → Location**, search for
+   "Indiranagar, Bengaluru", then **Set location**. In a second terminal, install both apps:
+
+   ```bash
+   ./gradlew :androidApp:installDebug -Pmaid.backend=server   # the customer app, on the server instead of its built-in backend
+   ./gradlew :partnerAndroidApp:installDebug                  # the partner app
+   ```
+
+4. **Customer app (Maid on Demand).** Sign in with `9876543210` and **123456**. **Use current location** (allow
+   location access) **→ Confirm location**, add a flat number, **Save address**. Add **Sweeping & Mopping**,
+   **Go to cart**, **Schedule for later**, pick a time, then pay with **Use demo ID** or the test card. The confirmation names the professional and shows a
+   4-digit start code.
+5. **Partner app (MoD Partner).** Sign in with that professional's number from
+   [the table](#demo-login-and-seed-data) and **123456**. Open the request under **New**, then **Accept**,
+   **I'm on my way**, **I've arrived**, a before photo (**Take photo**), **Enter start code** with the customer's code,
+   an after photo, and **Finish visit**.
+6. **What to look at.** The customer app follows each step and shows both photos, stamped by the server. In the admin
+   portal, **Bookings** has the visit with its photos and where each was taken, and **Activity** lists every change.
 
 ## App flow
 
@@ -162,6 +206,11 @@ debug APKs for 3 days, and can run the iOS tests on a macOS machine. The server 
 contract test and the walkthrough run on a laptop only. Dependabot opens pull requests for Gradle and GitHub Actions
 updates ([.github/dependabot.yml](.github/dependabot.yml)).
 
+**Releases** ([.github/workflows/release.yml](.github/workflows/release.yml)): pushing a version tag, `v` + the apps'
+`versionName` (`git tag -a v1.0 -m "Maid on Demand 1.0" && git push origin v1.0`), runs the unit tests and publishes
+both Android debug apps as a [GitHub Release](https://github.com/Ar-j-u-n/maid-on-demand/releases), with checksums
+and the notes in `.github/release-notes.md`. Nothing goes to Google Play or the App Store.
+
 ## Known limits
 
 - Payments, SMS codes and pushes are simulated.
@@ -240,17 +289,17 @@ accept only that code. A code lasts 5 minutes and allows 5 tries; **Resend code*
 Bengaluru has nine professionals, three per area. Prices are flat INR for a 60-minute visit. On the built-in backend
 some of them also do laundry, babysitting or elder care, so every service in the shop can be booked.
 
-| Area | Professional | Rating (reviews) | Hours (IST) | Cleaning | Cooking | Dishwashing |
-|---|---|---|---|---|---|---|
-| Indiranagar | Asha Nair | 4.8 (214) | 7 AM–9 PM | ₹449 | ₹549 | ₹299 |
-| Indiranagar | Lakshmi Gowda | 4.9 (388) | 7 AM–3 PM, Sundays off | ₹499 | — | ₹349 |
-| Indiranagar | Farida Begum | 4.4 (96) | 10 AM–9 PM | — | ₹599 | ₹279 |
-| Koramangala | Meena Raj | 4.7 (167) | 7 AM–9 PM | ₹429 | ₹529 | — |
-| Koramangala | Ravi Kumar | 4.2 (58) | 7 AM–7 PM | ₹349 | — | ₹249 |
-| Koramangala | Sunita Devi | 4.6 (241) | 7 AM–9 PM, Wednesdays off | ₹399 | ₹579 | ₹299 |
-| HSR Layout | Kavya Reddy | 4.8 (153) | 7 AM–9 PM | ₹469 | — | ₹319 |
-| HSR Layout | Prakash Shetty | 4.3 (72) | 7 AM–1 PM | — | ₹499 | ₹259 |
-| HSR Layout | Geetha Pillai | 4.5 (119) | 12 PM–9 PM, Mondays off | ₹419 | ₹489 | ₹289 |
+| Area | Professional | Partner login | Rating (reviews) | Hours (IST) | Cleaning | Cooking | Dishwashing |
+|---|---|---|---|---|---|---|---|
+| Indiranagar | Asha Nair | `9000000001` | 4.8 (214) | 7 AM–9 PM | ₹449 | ₹549 | ₹299 |
+| Indiranagar | Lakshmi Gowda | `9000000002` | 4.9 (388) | 7 AM–3 PM, Sundays off | ₹499 | — | ₹349 |
+| Indiranagar | Farida Begum | `9000000003` | 4.4 (96) | 10 AM–9 PM | — | ₹599 | ₹279 |
+| Koramangala | Meena Raj | `9000000004` | 4.7 (167) | 7 AM–9 PM | ₹429 | ₹529 | — |
+| Koramangala | Ravi Kumar | `9000000005` | 4.2 (58) | 7 AM–7 PM | ₹349 | — | ₹249 |
+| Koramangala | Sunita Devi | `9000000006` | 4.6 (241) | 7 AM–9 PM, Wednesdays off | ₹399 | ₹579 | ₹299 |
+| HSR Layout | Kavya Reddy | `9000000007` | 4.8 (153) | 7 AM–9 PM | ₹469 | — | ₹319 |
+| HSR Layout | Prakash Shetty | `9000000008` | 4.3 (72) | 7 AM–1 PM | — | ₹499 | ₹259 |
+| HSR Layout | Geetha Pillai | `9000000009` | 4.5 (119) | 12 PM–9 PM, Mondays off | ₹419 | ₹489 | ₹289 |
 
 Other cities: the server has three professionals each in Mumbai, Delhi, Hyderabad, Chennai, Pune, Kolkata and
 Ahmedabad (partner logins
@@ -391,7 +440,7 @@ finishing it, which the customer sees on the booking. They use the demo logins a
 
 Unlike the customer app, the partner app always needs the maid-booking server: a professional's jobs only make sense on the shared server.
 
-1. Start the server: `cd ../maid-booking && ./mvnw spring-boot:run`.
+1. Start the server: `cd ../maid-booking && ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev`.
 2. Run `./gradlew runPartnerAndroid` (or `runPartnerIos`). The server address defaults to
    `http://10.0.2.2:8080` on the Android emulator and `http://localhost:8080` on the iOS simulator; change
    it with **Server** on the sign-in screen.
@@ -450,8 +499,8 @@ The admin portal is a Compose Multiplatform web app (`admin/`, Kotlin/Wasm) buil
 and `core` as the apps. The maid-booking server serves it at `/admin/` and its API under `/api/v1/admin`, which
 always needs an admin's token, whatever `auth.enforce` says.
 
-1. Run `./gradlew runAdmin` (or `scripts/run-admin.sh`). It builds the portal, then starts the server with
-   `--admin.portal-dir` pointing at the build. Set `MAID_BOOKING_DIR` if the server isn't in `../maid-booking`.
+1. Run `./gradlew runAdmin` (or `scripts/run-admin.sh`). It builds the portal, then starts the server in its `dev`
+   profile with `--admin.portal-dir` pointing at the build. Set `MAID_BOOKING_DIR` if the server isn't in `../maid-booking`.
 2. Open http://localhost:8080/admin/ in Chrome, Edge, Firefox or Safari 18 or newer (WebAssembly GC is required).
 3. Sign in as the demo admin `9000000099` with the code **123456**.
 

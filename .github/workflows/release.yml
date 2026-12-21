@@ -1,0 +1,106 @@
+# Release runs when a version tag is pushed:
+#   git tag -a v1.0 -m "Maid on Demand 1.0" && git push origin v1.0
+# It builds the Android apps from that commit and publishes them as a GitHub
+# Release (Releases → the version), for reviewers and testers to install.
+#   The tag must be v + the apps' versionName (androidApp and
+#   partnerAndroidApp build.gradle.kts): v1.0 for "1.0". Raise both before
+#   tagging a new version.
+#   The unit tests run first: a release is only made from a commit that passes
+#   them.
+#   What it publishes: the customer and partner apps as debug builds, with a
+#   SHA-256 checksum file, and the notes in .github/release-notes.md. Debug,
+#   because a release build only talks to a hosted https:// server and has no
+#   developer menu; the debug customer app runs on its built-in backend, with
+#   no server at all. Each run signs them with a new debug key, so a newer
+#   release installs only after the older one is uninstalled.
+# Not here: Google Play and the App Store, and iOS builds (installing on an
+# iPhone needs a paid Apple developer account). One Linux job, a few minutes
+# of Actions minutes per release.
+# Only GitHub's own actions run here, and GitHub's own gh command.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+# Two pushes of the same tag never run side by side, and a release that has
+# started publishing runs to the end.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Build and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      # Creating the release and uploading its files.
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: The tag matches the apps' version
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          for file in androidApp/build.gradle.kts partnerAndroidApp/build.gradle.kts; do
+            if ! grep -q "versionName = \"$version\"" "$file"; then
+              echo "::error file=$file::versionName isn't \"$version\" (tag $GITHUB_REF_NAME). Tag v + the apps' versionName."
+              exit 1
+            fi
+          done
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      # As in ci.yml: Kotlin/Native, and Node.js, Yarn and Binaryen for the
+      # admin portal's tests.
+      - name: Toolchain downloads
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.konan
+            ~/.gradle/nodejs
+            ~/.gradle/yarn
+            ~/.gradle/binaryen
+          key: toolchains-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+
+      # As in ci.yml: the Kotlin compiler inside Gradle's own process, to fit
+      # the machine's memory.
+      - name: Gradle settings for this machine
+        run: |
+          mkdir -p ~/.gradle
+          echo "kotlin.compiler.execution.strategy=in-process" >> ~/.gradle/gradle.properties
+
+      - name: Unit tests
+        run: ./gradlew --stacktrace unitTests
+
+      - name: Android apps
+        run: ./gradlew --stacktrace :androidApp:assembleDebug :partnerAndroidApp:assembleDebug
+
+      - name: Name the files
+        run: |
+          mkdir dist
+          cp androidApp/build/outputs/apk/debug/androidApp-debug.apk "dist/MaidOnDemand-customer-$VERSION.apk"
+          cp partnerAndroidApp/build/outputs/apk/debug/partnerAndroidApp-debug.apk "dist/MoD-Partner-$VERSION.apk"
+          (cd dist && sha256sum ./*.apk > SHA256SUMS.txt)
+          cat dist/SHA256SUMS.txt
+
+      # A rerun of the same tag replaces the files instead of failing.
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* --verify-tag \
+              --title "Maid on Demand $VERSION" --notes-file .github/release-notes.md
+          fi
